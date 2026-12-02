@@ -164,6 +164,48 @@ The resulting HTML will be:
 </html>
 ```
 
+#### Nested Layouts
+
+A layout can itself be wrapped in another layout. Maybe the admin section of your site needs a sidebar, but should otherwise look like every other page. Give the admin layout its own `@@layout` declaration at the top:
+
+```html
+<!-- src/html/layouts/admin.html -->
+
+@@layout("application", { "title": "Admin" })
+<div class="admin">
+  <nav>Admin menu</nav>
+  @@content
+</div>
+```
+
+```html
+<!-- src/html/admin/users.html -->
+
+@@layout("admin", { "title": "Users" })
+<h1>Users</h1>
+```
+
+The page is rendered into `admin`, and that result is rendered into `application`:
+
+```html
+<!-- public/admin/users.html -->
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Users</title>
+</head>
+<body>
+  <div class="admin">
+    <nav>Admin menu</nav>
+    <h1>Users</h1>
+  </div>
+</body>
+</html>
+```
+
+Variables are passed all the way up the chain. When the same variable is set at more than one level, the one closest to the page wins, so the variables in a layout's own `@@layout` call act as defaults (above, a page that doesn't set a `title` gets "Admin"). Named content works the same way: `@@content("name")` can appear in any layout in the chain, and can be filled by the page or by any layout below it.
+
 ### Partials
 
 **Partials** are smaller snippets of HTML that you want to share between pages. A navigation bar is a good example:

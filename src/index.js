@@ -4,6 +4,7 @@ const utils = require("./utils");
 
 const CONTENT_FOR_REGEX = /@@contentFor\(['"](.*?)['"],\n(.*?)\n\)/gs;
 const LAYOUT_CONTENT_FOR_REGEX = /@@content\(['"](.*?)['"]/g;
+const LAYOUT_REGEX = /^@@layout\(["'](.*?)["'](?:,\s*({[^\n]*}\s*))?\)/m;
 
 class CameronJSHtmlWebpackPlugin {
   constructor(config) {
@@ -66,26 +67,55 @@ class CameronJSHtmlWebpackPlugin {
     return layout.replace(/@@content$/m, newContent);
   }
 
-  processLayouts(content) {
-    const match = content.match(/^@@layout\(["'](.*?)["'](?:,\s*({[^\n]*}\s*))?\)/m);
+  // wraps the content in the layout named by its @@layout declaration. A layout can declare a
+  // @@layout of its own, in which case the result is wrapped again, all the way up the chain
 
-    if (match) {
-      const layoutPath = path.join(this.context, this.layouts, `${match[1]}.html`);
+  processLayouts(content) {
+    let match = content.match(LAYOUT_REGEX);
+    let vars = match && utils.parseVars(match[2]);
+    const namedContent = [content];
+    const seen = [];
+
+    while (match) {
+      const name = match[1];
+
+      if (seen.includes(name)) {
+        utils.logger.error(
+          `ERROR: Layout ${name} is nested inside itself (${seen.concat(name).join(" -> ")})`
+        );
+        process.exit(1);
+      }
+      seen.push(name);
+
+      const layoutPath = path.join(this.context, this.layouts, `${name}.html`);
+      let layoutContent = fs.readFileSync(layoutPath, "utf-8");
+
+      // pull out the layout's own @@layout declaration (if any) before its variables are replaced
+      match = layoutContent.match(LAYOUT_REGEX);
+      layoutContent = layoutContent.replace(LAYOUT_REGEX, "");
 
       // process any partials that might be in the layout itself
-      let layoutContent = this.processPartials(fs.readFileSync(layoutPath, "utf-8"));
+      layoutContent = this.processPartials(layoutContent);
 
       // replace any variables in the layout passed in the @@layout call
-      layoutContent = utils.replaceVars(layoutContent, match[2]);
+      layoutContent = utils.replaceVars(layoutContent, vars);
 
-      // replace named @@content sections, like @@content("hero")
-      layoutContent = this.processNamedContent(layoutContent, content);
+      // replace named @@content sections, like @@content("hero"), with any @@contentFor from
+      // the page or from a layout further down the chain (closest to the page wins)
+      layoutContent = this.processNamedContent(layoutContent, namedContent.join("\n"));
 
       // replace main @@content in the layout with the actual content that was just passed in
-      return this.processMainContent(layoutContent, content);
-    } else {
-      return content;
+      content = this.processMainContent(layoutContent, content);
+
+      if (match) {
+        // the parent layout gets this layout's @@contentFor sections and its variables, with
+        // the ones passed in from further down the chain taking precedence
+        namedContent.unshift(layoutContent);
+        vars = utils.mergeVars(utils.parseVars(match[2]), vars);
+      }
     }
+
+    return content;
   }
 
   processPartials(content) {
