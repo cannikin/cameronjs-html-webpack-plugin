@@ -41,10 +41,11 @@ class CameronJSHtmlWebpackPlugin {
         }
       }
 
-      // replace any @@content("name") with the requisite @@contentFor
+      // replace any @@content("name") with the requisite @@contentFor (passed as a function so
+      // that $ patterns like $& in it are left as they are)
       if (Object.keys(contentFors).length) {
         for (let name in contentFors) {
-          newLayout = newLayout.replace(`@@content("${name}")`, contentFors[name]);
+          newLayout = newLayout.replace(`@@content("${name}")`, () => contentFors[name]);
         }
       }
     }
@@ -63,7 +64,8 @@ class CameronJSHtmlWebpackPlugin {
     // remove any instances of @@contentFor("name", ...) in the body of the content
     newContent = newContent.replace(CONTENT_FOR_REGEX, "");
 
-    return layout.replace(/@@content$/m, newContent);
+    // passed as a function so that $ patterns like $& in the content are left as they are
+    return layout.replace(/@@content$/m, () => newContent);
   }
 
   // wraps the content in the layout named by its @@layout declaration. A layout can declare a
