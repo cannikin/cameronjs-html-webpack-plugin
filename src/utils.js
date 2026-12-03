@@ -27,7 +27,7 @@ function replaceVars(content, args) {
 
   if (args) {
     try {
-      content = substituteArgs(JSON.parse(args));
+      content = substituteArgs(typeof args === "string" ? JSON.parse(args) : args);
     } catch (e) {
       logger.error(e);
       return content;
@@ -35,6 +35,29 @@ function replaceVars(content, args) {
   }
 
   return content;
+}
+
+// turns the JSON variables passed to @@layout into an object, or undefined if none were passed
+function parseVars(args) {
+  if (!args) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(args);
+  } catch (e) {
+    logger.error(e);
+    return undefined;
+  }
+}
+
+// combines the variables of a parent and child, with the child's values taking precedence
+function mergeVars(parentVars, childVars) {
+  if (!parentVars || !childVars) {
+    return parentVars || childVars;
+  }
+
+  return Object.assign({}, parentVars, childVars);
 }
 
 function getRequiredFiles(context, path) {
@@ -57,5 +80,7 @@ function getRequiredFiles(context, path) {
 module.exports = {
   logger,
   getRequiredFiles,
+  mergeVars,
+  parseVars,
   replaceVars
 };
