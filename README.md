@@ -204,7 +204,7 @@ The page is rendered into `admin`, and that result is rendered into `application
 </html>
 ```
 
-Variables are passed all the way up the chain. When the same variable is set at more than one level, the one closest to the page wins, so the variables in a layout's own `@@layout` call act as defaults (above, a page that doesn't set a `title` gets "Admin"). Named content works the same way: `@@content("name")` can appear in any layout in the chain, and can be filled by the page or by any layout below it.
+Variables are passed all the way up the chain. When the same variable is set at more than one level, the one closest to the page wins, so the variables in a layout's own `@@layout` call act as defaults (above, a page that doesn't set a `title` gets "Admin"). Those variables only go to the layouts above it, though: they don't fill in the layout's own body, which only gets the variables passed in from below it. Named content works the same way: `@@content("name")` can appear in any layout in the chain, and can be filled by the page or by any layout below it.
 
 ### Partials
 
