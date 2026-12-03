@@ -4,7 +4,8 @@ const utils = require("./utils");
 
 const CONTENT_FOR_REGEX = /@@contentFor\(['"](.*?)['"],\n(.*?)\n\)/gs;
 const LAYOUT_CONTENT_FOR_REGEX = /@@content\(['"](.*?)['"]/g;
-const LAYOUT_REGEX = /^@@layout\(["'](.*?)["'](?:,\s*({[^\n]*}\s*))?\)/m;
+// matches the rest of the line too, so that removing a declaration removes its whole line
+const LAYOUT_REGEX = /^@@layout\(["'](.*?)["'](?:,\s*({[^\n]*}\s*))?\).*$/m;
 
 class CameronJSHtmlWebpackPlugin {
   constructor(config) {
@@ -61,8 +62,6 @@ class CameronJSHtmlWebpackPlugin {
 
     // remove any instances of @@contentFor("name", ...) in the body of the content
     newContent = newContent.replace(CONTENT_FOR_REGEX, "");
-    // remove any instances of @@layout in the body of the content
-    newContent = newContent.replace(/^@@layout.*$/m, "");
 
     return layout.replace(/@@content$/m, newContent);
   }
@@ -73,6 +72,10 @@ class CameronJSHtmlWebpackPlugin {
   processLayouts(content) {
     let match = content.match(LAYOUT_REGEX);
     let vars = match && utils.parseVars(match[2]);
+
+    // remove the page's @@layout declaration, once, so that any other line starting with
+    // @@layout in the page (in a <pre> block, say) is left alone at every level of the chain
+    content = content.replace(LAYOUT_REGEX, "");
     const namedContent = [content];
     const seen = [];
 
