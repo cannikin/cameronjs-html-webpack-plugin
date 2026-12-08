@@ -2,7 +2,8 @@ const path = require("path");
 const fs = require("fs");
 const utils = require("./utils");
 
-const CONTENT_FOR_REGEX = /@@contentFor\(['"](.*?)['"],\n(.*?)\n\)/gs;
+// \r? so that files saved with Windows (CRLF) line endings match too
+const CONTENT_FOR_REGEX = /@@contentFor\(['"](.*?)['"],\r?\n(.*?)\r?\n\)/gs;
 const LAYOUT_CONTENT_FOR_REGEX = /@@content\(['"](.*?)['"]/g;
 // matches the rest of the line too, so that removing a declaration removes its whole line
 const LAYOUT_REGEX = /^@@layout\(["'](.*?)["'](?:,\s*({[^\n]*}\s*))?\).*$/m;
