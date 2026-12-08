@@ -41,11 +41,14 @@ class CameronJSHtmlWebpackPlugin {
         }
       }
 
-      // replace any @@content("name") with the requisite @@contentFor (passed as a function so
-      // that $ patterns like $& in it are left as they are)
+      // replace any @@content("name") or @@content('name') with the requisite @@contentFor
+      // (passed as a function so that $ patterns like $& in it are left as they are)
       if (Object.keys(contentFors).length) {
         for (let name in contentFors) {
-          newLayout = newLayout.replace(`@@content("${name}")`, () => contentFors[name]);
+          newLayout = newLayout.replace(
+            new RegExp(`@@content\\((['"])${utils.escapeRegExp(name)}\\1\\)`),
+            () => contentFors[name]
+          );
         }
       }
     }
