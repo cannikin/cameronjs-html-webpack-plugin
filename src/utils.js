@@ -51,6 +51,11 @@ function parseVars(args) {
   }
 }
 
+// escapes a string so that it can be matched literally inside a RegExp
+function escapeRegExp(string) {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // combines the variables of a parent and child, with the child's values taking precedence
 function mergeVars(parentVars, childVars) {
   if (!parentVars || !childVars) {
@@ -78,6 +83,7 @@ function getRequiredFiles(context, path) {
 }
 
 module.exports = {
+  escapeRegExp,
   logger,
   getRequiredFiles,
   mergeVars,

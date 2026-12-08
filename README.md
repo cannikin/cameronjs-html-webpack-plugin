@@ -130,12 +130,12 @@ You can mark the spot where the named content will go by passing a parameter to 
 </html>
 ```
 
-And then in the main content HTML include a `@@content` declaration with the same name:
+And then in the main content HTML include a `@@contentFor` declaration with the same name:
 
 ```html
 <!-- src/html/index.html -->
 
-@@content("banner",
+@@contentFor("banner",
   <div id="banner">This is important info</div>
 )
 
