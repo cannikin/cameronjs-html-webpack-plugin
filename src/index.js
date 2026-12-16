@@ -13,6 +13,7 @@ class CameronJSHtmlWebpackPlugin {
     this.source = config.source; // source from the context
     this.layouts = config.layouts; // source from the context
     this.context = null;
+    this.compilation = null;
     this.destination = config.destination;
 
     // handlers
@@ -141,8 +142,13 @@ class CameronJSHtmlWebpackPlugin {
       try {
         return utils.replaceVars(fs.readFileSync(`${partialPath}.html`, "utf-8").toString(), args);
       } catch (e) {
-        utils.logger.error(`ERROR: Could not find partial ${partial}`);
-        process.exit(0);
+        // reported as a webpack error (once, even if several pages use it), so the build fails
+        // with a non-zero exit code but --watch keeps running
+        const message = `[Layouts] Could not find partial ${partial}`;
+        if (!this.compilation.errors.some(error => error.message === message)) {
+          this.compilation.errors.push(new Error(message));
+        }
+        return "";
       }
     });
 
@@ -151,6 +157,7 @@ class CameronJSHtmlWebpackPlugin {
 
   process(compilation, callback) {
     const { context } = this.compiler.options;
+    this.compilation = compilation;
     this.context = path.join(context, this.source);
     const files = utils.getRequiredFiles(this.context, "");
 
