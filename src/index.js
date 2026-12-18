@@ -136,8 +136,9 @@ class CameronJSHtmlWebpackPlugin {
 
     content = content.replace(includeRegex, (reg, partial, args) => {
       let partialPath = path.join(this.context, partial.replace(/['"]/g, ""));
-      const basename = path.basename(partialPath);
-      partialPath = partialPath.replace(basename, `_${basename}`);
+      // only the file name gets the underscore (replacing the name's first match in the whole
+      // path would also hit any folder above it whose name contains it)
+      partialPath = path.join(path.dirname(partialPath), `_${path.basename(partialPath)}`);
 
       try {
         return utils.replaceVars(fs.readFileSync(`${partialPath}.html`, "utf-8").toString(), args);
