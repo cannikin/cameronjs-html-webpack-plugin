@@ -90,15 +90,19 @@ class CameronJSHtmlWebpackPlugin {
       const name = match[1];
 
       if (seen.includes(name)) {
-        utils.logger.error(
-          `ERROR: Layout ${name} is nested inside itself (${seen.concat(name).join(" -> ")})`
-        );
-        process.exit(1);
+        this.addError(`Layout ${name} is nested inside itself (${seen.concat(name).join(" -> ")})`);
+        break;
       }
       seen.push(name);
 
       const layoutPath = path.join(this.context, this.layouts, `${name}.html`);
-      let layoutContent = fs.readFileSync(layoutPath, "utf-8");
+      let layoutContent;
+      try {
+        layoutContent = fs.readFileSync(layoutPath, "utf-8");
+      } catch (e) {
+        this.addError(`Could not find layout "${name}"`);
+        break;
+      }
 
       // pull out the layout's own @@layout declaration (if any) before its variables are replaced
       match = layoutContent.match(LAYOUT_REGEX);
@@ -142,17 +146,23 @@ class CameronJSHtmlWebpackPlugin {
       try {
         return utils.replaceVars(fs.readFileSync(`${partialPath}.html`, "utf-8").toString(), args);
       } catch (e) {
-        // reported as a webpack error (once, even if several pages use it), so the build fails
-        // with a non-zero exit code but --watch keeps running
-        const message = `[Layouts] Could not find partial ${partial}`;
-        if (!this.compilation.errors.some(error => error.message === message)) {
-          this.compilation.errors.push(new Error(message));
-        }
+        this.addError(`Could not find partial ${partial}`);
         return "";
       }
     });
 
     return content;
+  }
+
+  // reported as a webpack error (once, even if several pages hit it), so the build fails with a
+  // non-zero exit code but --watch keeps running. Also logged, because in --watch webpack only
+  // prints errors again when the JS bundle changed
+  addError(text) {
+    const message = `[Layouts] ${text}`;
+    if (!this.compilation.errors.some(error => error.message === message)) {
+      this.compilation.errors.push(new Error(message));
+      utils.logger.error(` ${text}`);
+    }
   }
 
   process(compilation, callback) {
